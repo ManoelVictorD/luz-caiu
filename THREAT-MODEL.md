@@ -44,12 +44,12 @@ armazenado pelo projeto.
 
 ## Canário (A49)
 
-A criação do token URL em canarytokens.org foi tentada em 15/12/2026
-pelas duas rotas web (canarytokens.org e canarytokens.com); as duas
-travaram sem retornar token. Nenhuma URL de canário foi inventada ou
-acessada. Sem token, o workflow de trava do canário não foi adicionado
-(ele reprovaria sempre). Plantio pendente em commit próprio quando o
-serviço responder, com a URL https no README e neste arquivo.
+- **Canary token (A49) PLANTADA 15/12/2026:** https://a7s0ltegwkdgliprpvn9b7i2w.canarytokens.com/ — alerta para o
+  e-mail de monitoramento do mantenedor se acessada/resolvida. Token
+  criado em canarytokens.org (memo `luz-caiu-readme`); tipo URL/DNS,
+  nunca credencial; nunca acessada por nós. O token de gestão (auth)
+  não está no repo. A trava `.github/workflows/canary-trava.yml`
+  reprova se a URL sumir do README ou deste arquivo.
 
 ## Correção 15/12/2026 (auditoria quíntupla)
 

@@ -93,11 +93,10 @@ estrita, credenciais vivem em `secrets.h` fora do repositório. O site é
 estático, sem coleta. Modelo de ameaças em [THREAT-MODEL.md](THREAT-MODEL.md);
 reporte de vulnerabilidade em [SECURITY.md](SECURITY.md).
 
-> **Canário de segurança (A49):** a criação do token em canarytokens.org
-> foi tentada em 15/12/2026 pelas duas rotas web (canarytokens.org e
-> canarytokens.com) e travou sem retornar token nas duas. Nenhuma URL foi
-> inventada ou acessada. O plantio fica pendente para commit próprio
-> quando o serviço responder — registrado aqui e no THREAT-MODEL.
+> **Canary token (A49):** tripwire de detecção — https://a7s0ltegwkdgliprpvn9b7i2w.canarytokens.com/ — se alguém
+> acessar essa URL, um alerta vai para o e-mail de monitoramento do
+> mantenedor. Tipo URL/DNS, nunca credencial; a URL nunca é acessada
+> por nós. Plantada em 15/12/2026 (memo `luz-caiu-readme`).
 
 ## Roadmap / próximos passos
 
