@@ -50,3 +50,8 @@ travaram sem retornar token. Nenhuma URL de canário foi inventada ou
 acessada. Sem token, o workflow de trava do canário não foi adicionado
 (ele reprovaria sempre). Plantio pendente em commit próprio quando o
 serviço responder, com a URL https no README e neste arquivo.
+
+## Correção 15/12/2026 (auditoria quíntupla)
+
+- MQTT: credencial por dispositivo obrigatória para conectar (sem usuário/senha o firmware não conecta e avisa no Serial); comando validado por tópico exato + payload JSON exato, espelhando `parseCommand` do simulador. TLS 8883 é o caminho quando o broker suportar; texto claro 1883 só na LAN com credencial — risco residual registrado.
+- A49: criada `.github/workflows/canary-trava.yml` (com entrada em `workflows:` do actions.lock; checkout já constava em `dependencies:`). Ela FALHA até o canário ser plantado com o cartão do Manoel — comportamento correto, nenhum token inventado.

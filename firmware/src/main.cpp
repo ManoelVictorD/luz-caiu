@@ -180,15 +180,20 @@ static void OnEvent(const Event& event) {
 
 // Comandos MQTT (validação estrita — ver simulator/src/telemetry.ts):
 // {"action":"testar"} | {"action":"gerar-dossie"}
-static void OnMqttMessage(char* /*topic*/, uint8_t* payload, unsigned int length) {
+static void OnMqttMessage(char* topic, uint8_t* payload, unsigned int length) {
+  // Validação estrita (auditoria 15/12/2026), espelhando parseCommand do
+  // simulador: tópico exato e payload JSON exato, sem substring solta.
+  if (topic == nullptr || std::strcmp(topic, kTopicCommand) != 0) return;
   if (length == 0 || length > 512) return;
   char buf[513];
   std::memcpy(buf, payload, length);
   buf[length] = '\0';
-  if (std::strstr(buf, "\"testar\"") != nullptr) {
+  const bool testar = std::strcmp(buf, "{\"action\":\"testar\"}") == 0;
+  const bool dossie = std::strcmp(buf, "{\"action\":\"gerar-dossie\"}") == 0;
+  if (testar) {
     Beep(660, 150);
     PublishTelemetry(digitalRead(kPinSensor) == HIGH);
-  } else if (std::strstr(buf, "\"gerar-dossie\"") != nullptr) {
+  } else if (dossie) {
     char duration[32];
     char body[256];
     FormatDuration(history.TotalMs(), duration, sizeof(duration));
@@ -215,6 +220,14 @@ static void ConnectWifiAndNtp() {
 
 static void ConnectMqtt() {
   if (MQTT_BROKER[0] == '\0' || mqtt_client.connected()) return;
+  // Credencial por dispositivo obrigatória (auditoria 15/12/2026): sem
+  // usuário/senha MQTT não conecta — broker aberto na LAN aceitaria
+  // comando de qualquer aparelho. TLS 8883 quando o broker suportar
+  // (ver THREAT-MODEL); texto claro só na LAN com credencial.
+  if (MQTT_USER[0] == '\0' || MQTT_PASSWORD[0] == '\0') {
+    Serial.println("MQTT nao conectado: defina MQTT_USER/MQTT_PASSWORD em secrets.h");
+    return;
+  }
   if (WiFi.status() != WL_CONNECTED) return;
   mqtt_client.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt_client.setCallback(OnMqttMessage);

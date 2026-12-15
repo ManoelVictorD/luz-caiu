@@ -1,0 +1,40 @@
+# Trava do canário (baseline A49, regra 39): o canary token plantado no
+# README e no THREAT-MODEL não pode sumir em silêncio. Este workflow
+# FALHA se a URL do canário deixar de constar nos dois arquivos.
+# Ele NUNCA acessa a URL do canário — só lê os arquivos do repo.
+# Usa apenas actions/checkout (já presente em `dependencies:` do
+# actions.lock — sem essa entrada o run nasce startup_failure, lição
+# da baseline v2.21).
+name: Canary trava (A49)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 8 * * 1" # toda segunda, 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary-trava:
+    name: Canário A49 presente (README + THREAT-MODEL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Conferir a URL do canário nos dois arquivos (sem acessá-la)
+        run: |
+          padrao='https://[a-z0-9]+\.canarytokens\.(com|org)/'
+          for arquivo in README.md THREAT-MODEL.md; do
+            if ! grep -Eq "$padrao" "$arquivo"; then
+              echo "FALHOU (A49): URL do canário ausente em $arquivo — o canário não pode sumir em silêncio."
+              exit 1
+            fi
+            echo "A49 OK: canário presente em $arquivo"
+          done

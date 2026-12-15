@@ -16,8 +16,8 @@ inexistente. Probabilidade baixa nunca exclui ameaça nem camada.
 | Performance/carga | Lógica O(1) por sample; fuzz de 10 mil samples; site estático sem runtime de terceiros |
 | Segurança SAST/DAST/SCA/secret | Semgrep + CodeQL (SARIF), ZAP baseline no Pages, Trivy, npm audit, Gitleaks (trava A51), TruffleHog, Socket, zizmor, Scorecard |
 | Fuzz/property | Fuzz determinístico com invariantes (alternância queda/retorno, duração mínima, oscilação < confirmação) |
-| Mutação | N/A formal — invariantes do fuzz + casos de borda nomeados cobrem as transições; registrado como melhoria futura |
-| Snapshot | N/A — saída é texto de dossiê assertado por conteúdo, não snapshot frágil |
+| Mutação | GAP nomeado (auditoria quíntupla 15/12/2026: "N/A formal" é inválido, a superfície existe) — dono Pôti, prazo 2026-12-21 |
+| Snapshot | GAP nomeado (auditoria quíntupla 15/12/2026: sem snapshot automatizado) — dono Pôti, prazo 2026-12-21 |
 | Compatibilidade/responsivo | Layout responsivo (grid colapsa), navegadores modernos (ES2022) |
 | Offline/PWA | Site estático cacheável pelo navegador; sem service worker (sem dado autenticado a proteger) |
 | Migração/dados | N/A — sem banco; NVS só com totais, formato simples e versionável |
@@ -32,3 +32,5 @@ inexistente. Probabilidade baixa nunca exclui ameaça nem camada.
 | Usabilidade | Dossiê em linguagem simples, canais na ordem, checklist de documentos |
 | LGPD | Sem coleta, sem nuvem, dado do dossiê só no navegador/rede local do usuário |
 | Firmware/HIL | Build ESP32 + testes Unity nativos no CI; HIL físico N/A neste ambiente (sem hardware) — fiação e checklist documentados para validação em bancada pelo montador |
+
+Correção A65 (15/12/2026): Mutação e Snapshot viraram GAP nomeado (dono Pôti, prazo 2026-12-21). Camadas agrupadas/omitidas nesta matriz (Estresse, Soak, Spike, IAST, Pentest, Dispositivo, Responsivo, i18n como linhas próprias) ficam como GAP nomeado de reescrita no formato de 40 linhas — dono Pôti, prazo 2026-12-21. GAP não é conformidade; HIL físico segue N/A por hardware inexistente neste ambiente.
