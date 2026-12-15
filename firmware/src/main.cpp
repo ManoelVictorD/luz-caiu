@@ -1,0 +1,282 @@
+// luz-caiu — firmware ESP32.
+//
+// Registra queda e retorno da energia com horário, alerta local
+// (LED + buzzer) e no celular (MQTT/webhook na rede local), e guarda o
+// histórico para o dossiê à distribuidora/ANEEL/Procon.
+//
+// ⚠️ SEGURANÇA ELÉTRICA (ler docs/fiacao.md ANTES de montar):
+// - NUNCA ligue o ESP32, um fio ou um divisor resistivo direto na rede
+//   elétrica (127/220 V). Isso pode matar e pode incendiar.
+// - A presença de energia é detectada por sensor ISOLADO: módulo
+//   optoacoplador próprio para rede (ex.: H11AA1 com resistores de
+//   potência dimensionados por quem sabe) OU, mais simples e seguro,
+//   monitorando a saída de uma fonte USB/carregador comum ligado na
+//   tomada (5 V isolados da rede pelo próprio carregador).
+// - O ESP32 precisa continuar vivo DURANTE o apagão: alimente por
+//   power bank / bateria (o carregador monitorado é OUTRO, só sensor).
+// - Protótipo caseiro: NÃO é medidor certificado, não substitui a
+//   medição oficial da distribuidora.
+//
+// Pinos: sensor isolado -> GPIO 34 (entrada, HIGH = há energia)
+//        LED -> GPIO 2 | Buzzer -> GPIO 25 | Botão teste -> GPIO 0
+#include <Arduino.h>
+#include <HTTPClient.h>
+#include <Preferences.h>
+#include <PubSubClient.h>
+#include <WiFi.h>
+#include <WiFiClient.h>
+#include <time.h>
+
+#include <cstdio>
+#include <cstring>
+
+#include "alert.h"
+#include "clock.h"
+#include "history.h"
+#include "outage.h"
+
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#define WIFI_SSID ""
+#define WIFI_PASSWORD ""
+#define MQTT_BROKER "192.168.0.100"
+#define MQTT_PORT 1883
+#define MQTT_USER ""
+#define MQTT_PASSWORD ""
+#define ALERT_WEBHOOK_URL ""
+#define DEVICE_NAME "casa"
+#endif
+
+using namespace luzcaiu;
+
+static constexpr uint8_t kPinSensor = 34;
+static constexpr uint8_t kPinLed = 2;
+static constexpr uint8_t kPinBuzzer = 25;
+static constexpr uint8_t kPinButton = 0;
+static constexpr const char* kTopicTelemetry = "luz-caiu/telemetria";
+static constexpr const char* kTopicAlert = "luz-caiu/alerta";
+static constexpr const char* kTopicCommand = "luz-caiu/comando";
+static constexpr unsigned long kSampleIntervalMs = 500UL;
+static constexpr unsigned long kTelemetryIntervalMs = 60000UL;
+
+static WiFiClient wifi_client;
+static PubSubClient mqtt_client(wifi_client);
+static Preferences prefs;
+static OutageDetector detector;
+static AlertPlanner planner;
+static History history;
+static unsigned long last_sample_ms = 0;
+static unsigned long last_telemetry_ms = 0;
+static int64_t last_sync_mono_ms = -1;
+static int64_t outage_start_wall_ms = -1;
+static bool button_was_down = false;
+
+// millis() estoura em ~49 dias; o monotônico de 64 bits não.
+static uint64_t MonoMs() {
+  static uint32_t last = 0;
+  static uint64_t high = 0;
+  const uint32_t now = millis();
+  if (now < last) high += (1ULL << 32);
+  last = now;
+  return high + now;
+}
+
+static int64_t WallMs() {
+  const time_t now = time(nullptr);
+  if (now < 1704067200) return -1;  // antes de 2024: NTP ainda não veio
+  return static_cast<int64_t>(now) * 1000;
+}
+
+static bool IsLocalUrl(const char* url) {
+  const char* host = std::strstr(url, "://");
+  if (host == nullptr) return false;
+  host += 3;
+  return std::strncmp(host, "192.168.", 8) == 0 || std::strncmp(host, "10.", 3) == 0 ||
+         std::strncmp(host, "172.16.", 7) == 0 || std::strncmp(host, "172.17.", 7) == 0 ||
+         std::strncmp(host, "172.18.", 7) == 0 || std::strncmp(host, "172.19.", 7) == 0 ||
+         std::strncmp(host, "172.2", 5) == 0 || std::strncmp(host, "172.30.", 7) == 0 ||
+         std::strncmp(host, "172.31.", 7) == 0 || std::strncmp(host, "localhost", 9) == 0 ||
+         std::strncmp(host, "127.", 4) == 0;
+}
+
+static void Beep(uint16_t freq_hz, uint16_t ms) {
+  tone(kPinBuzzer, freq_hz, ms);
+  delay(ms + 80);
+}
+
+static void SendAlert(const char* title, const char* body) {
+  if (mqtt_client.connected()) {
+    char payload[384];
+    std::snprintf(payload, sizeof(payload),
+                  "{\"titulo\":\"%s\",\"mensagem\":\"%s\",\"deviceId\":\"%s\"}",
+                  title, body, DEVICE_NAME);
+    mqtt_client.publish(kTopicAlert, payload, true);
+  }
+  if (ALERT_WEBHOOK_URL[0] != '\0' && IsLocalUrl(ALERT_WEBHOOK_URL) &&
+      WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+    http.setTimeout(3000);
+    if (http.begin(ALERT_WEBHOOK_URL)) {
+      http.addHeader("Content-Type", "application/json");
+      char payload[384];
+      std::snprintf(payload, sizeof(payload), "{\"text\":\"%s: %s\"}", title, body);
+      (void)http.POST(reinterpret_cast<uint8_t*>(payload), std::strlen(payload));
+      http.end();
+    }
+  }
+}
+
+static void PublishTelemetry(bool mains) {
+  if (!mqtt_client.connected()) return;
+  const uint64_t mono = MonoMs();
+  char payload[320];
+  std::snprintf(payload, sizeof(payload),
+                "{\"deviceId\":\"%s\",\"mains\":%s,\"state\":\"%s\","
+                "\"openOutageMs\":%llu,\"clockStatus\":\"%s\",\"ts\":%llu}",
+                DEVICE_NAME, mains ? "true" : "false",
+                detector.state() == State::kSemEnergia ? "sem-energia"
+                : detector.state() == State::kSuspeitaQueda ? "suspeita-queda"
+                : detector.state() == State::kSuspeitaRetorno ? "suspeita-retorno"
+                                                              : "com-energia",
+                static_cast<unsigned long long>(detector.OpenOutageMs(mono)),
+                ClockStatusName(AssessClock(WallMs(), mono, last_sync_mono_ms)),
+                static_cast<unsigned long long>(mono));
+  mqtt_client.publish(kTopicTelemetry, payload, true);
+}
+
+static void OnEvent(const Event& event) {
+  char duration[32];
+  char body[256];
+  switch (event.type) {
+    case EventType::kQueda:
+      planner.Reset();
+      outage_start_wall_ms = event.at_wall_ms;
+      prefs.putLong64("queda_wall", event.at_wall_ms);
+      Beep(440, 200);
+      Beep(440, 200);
+      SendAlert("A luz caiu",
+                "Queda de energia registrada em casa. O cronometro do dossie comecou.");
+      break;
+    case EventType::kRetorno: {
+      history.Push(OutageRecord{outage_start_wall_ms, event.at_wall_ms, event.duration_ms});
+      prefs.putULong("quedas", detector.outage_count());
+      prefs.putULong64("total_ms", history.TotalMs());
+      prefs.putLong64("queda_wall", -1);
+      FormatDuration(event.duration_ms, duration, sizeof(duration));
+      std::snprintf(body, sizeof(body),
+                    "Energia restabelecida apos %s. O dossie ja pode ser gerado.", duration);
+      Beep(880, 150);
+      Beep(880, 150);
+      SendAlert("A luz voltou", body);
+      break;
+    }
+    case EventType::kOscilacao:
+      break;  // só conta como qualidade da rede; sem alerta
+    case EventType::kNenhum:
+      break;
+  }
+}
+
+// Comandos MQTT (validação estrita — ver simulator/src/telemetry.ts):
+// {"action":"testar"} | {"action":"gerar-dossie"}
+static void OnMqttMessage(char* /*topic*/, uint8_t* payload, unsigned int length) {
+  if (length == 0 || length > 512) return;
+  char buf[513];
+  std::memcpy(buf, payload, length);
+  buf[length] = '\0';
+  if (std::strstr(buf, "\"testar\"") != nullptr) {
+    Beep(660, 150);
+    PublishTelemetry(digitalRead(kPinSensor) == HIGH);
+  } else if (std::strstr(buf, "\"gerar-dossie\"") != nullptr) {
+    char duration[32];
+    char body[256];
+    FormatDuration(history.TotalMs(), duration, sizeof(duration));
+    std::snprintf(body, sizeof(body),
+                  "Dossie: %lu queda(s), total %s sem energia. Gere o texto completo no simulador web.",
+                  static_cast<unsigned long>(history.size()), duration);
+    SendAlert("Dossie luz-caiu", body);
+  }
+}
+
+static void ConnectWifiAndNtp() {
+  if (WIFI_SSID[0] == '\0' || WiFi.status() == WL_CONNECTED) return;
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  const unsigned long start = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) delay(500);
+  if (WiFi.status() == WL_CONNECTED) {
+    // NTP (pool brasileiro) + fuso America/Sao_Paulo (UTC-3, sem horário
+    // de verão desde 2019).
+    configTime(-3 * 3600, 0, "pool.ntp.br", "a.ntp.br");
+    for (int i = 0; i < 20 && WallMs() < 0; i++) delay(500);
+    if (WallMs() > 0) last_sync_mono_ms = static_cast<int64_t>(MonoMs());
+  }
+}
+
+static void ConnectMqtt() {
+  if (MQTT_BROKER[0] == '\0' || mqtt_client.connected()) return;
+  if (WiFi.status() != WL_CONNECTED) return;
+  mqtt_client.setServer(MQTT_BROKER, MQTT_PORT);
+  mqtt_client.setCallback(OnMqttMessage);
+  char client_id[32];
+  std::snprintf(client_id, sizeof(client_id), "luz-caiu-%06X",
+                static_cast<unsigned int>(ESP.getEfuseMac() & 0xFFFFFF));
+  if (mqtt_client.connect(client_id, MQTT_USER, MQTT_PASSWORD)) {
+    mqtt_client.subscribe(kTopicCommand);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(kPinSensor, INPUT);
+  pinMode(kPinLed, OUTPUT);
+  pinMode(kPinBuzzer, OUTPUT);
+  pinMode(kPinButton, INPUT_PULLUP);
+  prefs.begin("luz-caiu", false);
+  digitalWrite(kPinLed, HIGH);
+  Beep(660, 120);
+  ConnectWifiAndNtp();
+  ConnectMqtt();
+}
+
+void loop() {
+  const unsigned long now = millis();
+  const bool button_down = digitalRead(kPinButton) == LOW;
+  if (button_down && !button_was_down) {
+    Beep(660, 150);
+    PublishTelemetry(digitalRead(kPinSensor) == HIGH);
+  }
+  button_was_down = button_down;
+
+  if (now - last_sample_ms >= kSampleIntervalMs) {
+    last_sample_ms = now;
+    const bool mains = digitalRead(kPinSensor) == HIGH;
+    const uint64_t mono = MonoMs();
+    const Event event = detector.Feed(mono, WallMs(), mains);
+    if (event.type != EventType::kNenhum) OnEvent(event);
+    // Marcos de duração (30 min / 2 h / 6 h), uma vez por queda.
+    if (detector.state() == State::kSemEnergia) {
+      const uint8_t due = planner.Due(detector.OpenOutageMs(mono));
+      char duration[32];
+      char body[256];
+      for (int i = 1; i < 4; i++) {
+        if ((due & (1u << i)) != 0) {
+          FormatDuration(detector.OpenOutageMs(mono), duration, sizeof(duration));
+          std::snprintf(body, sizeof(body), "Ja sao %s sem energia. Guarde protocolos e fotos.",
+                        duration);
+          SendAlert("Ainda sem luz", body);
+        }
+      }
+    }
+    digitalWrite(kPinLed, mains ? HIGH : ((now / 500UL) % 2UL == 0UL ? HIGH : LOW));
+  }
+
+  if (now - last_telemetry_ms >= kTelemetryIntervalMs) {
+    last_telemetry_ms = now;
+    ConnectWifiAndNtp();
+    ConnectMqtt();
+    PublishTelemetry(digitalRead(kPinSensor) == HIGH);
+  }
+  if (mqtt_client.connected()) mqtt_client.loop();
+  delay(50);
+}
