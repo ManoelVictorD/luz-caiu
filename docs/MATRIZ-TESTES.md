@@ -34,3 +34,19 @@ inexistente. Probabilidade baixa nunca exclui ameaça nem camada.
 | Firmware/HIL | Build ESP32 + testes Unity nativos no CI; HIL físico N/A neste ambiente (sem hardware) — fiação e checklist documentados para validação em bancada pelo montador |
 
 Correção A65 (15/12/2026): Mutação e Snapshot viraram GAP nomeado (dono Pôti, prazo 2026-12-21). Camadas agrupadas/omitidas nesta matriz (Estresse, Soak, Spike, IAST, Pentest, Dispositivo, Responsivo, i18n como linhas próprias) ficam como GAP nomeado de reescrita no formato de 40 linhas — dono Pôti, prazo 2026-12-21. GAP não é conformidade; HIL físico segue N/A por hardware inexistente neste ambiente.
+
+## Elevação onda 3 (16/12/2026) — evidência executável (não-visual)
+
+| Camada | Ferramenta real + comando | Resultado medido |
+|---|---|---|
+| Coverage | @vitest/coverage-v8, `vitest run --coverage` no CI, thresholds ratchet linhas 98, statements 94, funções 94, branches 91 | linhas 98,5% / statements 94,8% / funções 94,7% / branches 91,8% (simulador host) |
+| Mutação | `scripts/mutation-check.mjs` + `mutation.config.json` (2 mutantes, score_break 100, restauração por hash) no CI | 2/2 mortos, score 100% |
+| Performance | p95 do motor em teste de elevação (orçamento 100ms) | dentro do orçamento |
+| Snapshot | snapshot Vitest versionado (`__snapshots__/elevacao-onda3.test.ts.snap`) | verde |
+| innerHTML seguro (A88) | painel refatorado para DOM/textContent/createElementNS; teste trava interpolação em innerHTML | 0 atribuições dinâmicas |
+| Firmware/host | `pio test -e native` + build ESP32 já no CI; HIL físico N/A sem hardware neste ambiente | verde no CI |
+| Frescor | N/A — sem dado externo versionado | superfície inexistente |
+
+Axe/visual/monolito com mudança de interface: **aguardando** — pausa de design de 16/12/2026; nenhuma mudança visual/interface nesta onda. Os GAPs dessas camadas seguem nomeados acima, sem alegação de fechamento.
+Os demais GAPs nomeados acima seguem abertos com dono/prazo (regra 23);
+nada aqui declara o repositório impecável.

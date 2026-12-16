@@ -164,12 +164,20 @@ const STATE_LABEL: Record<string, string> = {
 
 function notify(title: string, body: string): void {
   notifications = [{ title, body }, ...notifications].slice(0, 8);
-  $("notifications").innerHTML = notifications
-    .map(
-      (n) =>
-        `<article class="notif"><strong>${n.title}</strong><p>${n.body}</p></article>`,
-    )
-    .join("");
+  // DOM + textContent (A88): título/corpo nunca viram HTML.
+  const box = $("notifications");
+  box.replaceChildren(
+    ...notifications.map((n) => {
+      const article = document.createElement("article");
+      article.className = "notif";
+      const strong = document.createElement("strong");
+      strong.textContent = n.title;
+      const p = document.createElement("p");
+      p.textContent = n.body;
+      article.append(strong, p);
+      return article;
+    }),
+  );
 }
 
 function renderTimeline(): void {
@@ -177,25 +185,42 @@ function renderTimeline(): void {
   const width = 600;
   const horizon = Math.max(monoMs, 60_000);
   const x = (ms: number): number => (ms / horizon) * (width - 16) + 8;
-  let rects = `<rect x="8" y="30" width="${width - 16}" height="26" rx="6" class="tl-on"/>`;
+  const ns = "http://www.w3.org/2000/svg";
+  const rect = (rx: number, w: number, cls: string): SVGRectElement => {
+    const el = document.createElementNS(ns, "rect");
+    el.setAttribute("x", String(rx));
+    el.setAttribute("y", "30");
+    el.setAttribute("width", String(w));
+    el.setAttribute("height", "26");
+    el.setAttribute("rx", cls === "tl-flicker" ? "3" : "6");
+    el.setAttribute("class", cls);
+    return el;
+  };
+  const nodes: Node[] = [rect(8, width - 16, "tl-on")];
   let openStart: number | null = null;
   for (const event of events) {
     if (event.type === "queda") openStart = event.atMonoMs;
     if (event.type === "retorno" && openStart !== null) {
-      rects += `<rect x="${x(openStart)}" y="30" width="${Math.max(2, x(event.atMonoMs) - x(openStart))}" height="26" rx="4" class="tl-off"/>`;
+      nodes.push(rect(x(openStart), Math.max(2, x(event.atMonoMs) - x(openStart)), "tl-off"));
       openStart = null;
     }
-    if (event.type === "oscilacao") {
-      rects += `<rect x="${x(event.atMonoMs)}" y="30" width="3" height="26" class="tl-flicker"/>`;
-    }
+    if (event.type === "oscilacao") nodes.push(rect(x(event.atMonoMs), 3, "tl-flicker"));
   }
   if (openStart !== null) {
-    rects += `<rect x="${x(openStart)}" y="30" width="${Math.max(2, x(monoMs) - x(openStart))}" height="26" rx="4" class="tl-off"/>`;
+    nodes.push(rect(x(openStart), Math.max(2, x(monoMs) - x(openStart)), "tl-off"));
   }
-  svg.innerHTML =
-    rects +
-    `<text x="8" y="18" class="tl-text">${formatWall(clockSynced ? START_WALL : null)}</text>` +
-    `<text x="${width - 8}" y="78" text-anchor="end" class="tl-text">agora: ${formatDuration(monoMs)} de simulação</text>`;
+  const texto = (tx: number, anchor: string | null, conteudo: string): SVGTextElement => {
+    const el = document.createElementNS(ns, "text");
+    el.setAttribute("x", String(tx));
+    el.setAttribute("y", anchor ? "78" : "18");
+    if (anchor) el.setAttribute("text-anchor", anchor);
+    el.setAttribute("class", "tl-text");
+    el.textContent = conteudo;
+    return el;
+  };
+  nodes.push(texto(8, null, formatWall(clockSynced ? START_WALL : null)));
+  nodes.push(texto(width - 8, "end", `agora: ${formatDuration(monoMs)} de simulação`));
+  svg.replaceChildren(...nodes);
 }
 
 function render(): void {
@@ -285,8 +310,10 @@ $("reset").addEventListener("click", () => {
   mains = true;
   sentAlerts = new Set<string>();
   notifications = [];
-  $("notifications").innerHTML =
-    '<p class="empty">Nenhum alerta ainda. Derrube a energia e veja.</p>';
+  const vazio = document.createElement("p");
+  vazio.className = "empty";
+  vazio.textContent = "Nenhum alerta ainda. Derrube a energia e veja.";
+  $("notifications").replaceChildren(vazio);
   const button = $("power");
   button.className = "power on";
   button.setAttribute("aria-pressed", "true");
@@ -299,7 +326,11 @@ for (const scenario of SCENARIOS) {
   const button = document.createElement("button");
   button.className = "scenario";
   button.dataset.scenario = scenario.id;
-  button.innerHTML = `<strong>${scenario.title}</strong><span>${scenario.description}</span>`;
+  const tituloCenario = document.createElement("strong");
+  tituloCenario.textContent = scenario.title;
+  const descCenario = document.createElement("span");
+  descCenario.textContent = scenario.description;
+  button.append(tituloCenario, descCenario);
   button.addEventListener("click", () => {
     const { events: scenarioEvents, observedMs } = runScenario(scenario, START_WALL);
     events = scenarioEvents;

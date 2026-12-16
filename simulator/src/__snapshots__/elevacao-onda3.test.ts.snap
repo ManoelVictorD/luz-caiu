@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`elevação onda 3 > snapshot da configuração do detector 1`] = `
+{
+  "confirmOutageMs": 5000,
+  "confirmRestoreMs": 10000,
+  "duracao": "1 h 2 min",
+}
+`;

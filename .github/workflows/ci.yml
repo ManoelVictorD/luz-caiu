@@ -44,7 +44,10 @@ jobs:
         run: |
           npm ci
           npm run typecheck
-          npm test
+          npx vitest run --coverage
+
+      - name: Mutação dirigida do motor (onda 3)
+        run: node scripts/mutation-check.mjs
 
       - name: Setup Node.js 24.24.0 (web)
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

@@ -1,0 +1,33 @@
+{
+  "score_break": 100,
+  "mutantes": [
+    {
+      "nome": "confirmacao-queda-5s",
+      "arquivo": "simulator/src/outage.ts",
+      "de": "confirmOutageMs: 5_000,",
+      "para": "confirmOutageMs: 500,",
+      "comando": [
+        "npm",
+        "--prefix",
+        "simulator",
+        "test",
+        "--",
+        "src/elevacao-onda3.test.ts"
+      ]
+    },
+    {
+      "nome": "confirmacao-retorno-10s",
+      "arquivo": "simulator/src/outage.ts",
+      "de": "confirmRestoreMs: 10_000,",
+      "para": "confirmRestoreMs: 1_000,",
+      "comando": [
+        "npm",
+        "--prefix",
+        "simulator",
+        "test",
+        "--",
+        "src/elevacao-onda3.test.ts"
+      ]
+    }
+  ]
+}
