@@ -1,3 +1,4 @@
+// performance budget: p95 do motor com thresholds que reprovam (A86).
 // Elevação onda 3 (16/12/2026): snapshot do detector, limites,
 // performance e innerHTML seguro do painel (A88).
 import { readFileSync } from "node:fs";
