@@ -1,6 +1,7 @@
 {
   "description": "Simulador do luz-caiu: detecção de queda/retorno com debounce, relógio NTP, alertas e dossiê para distribuidora/ANEEL/Procon (ESP32 + sensor isolado).",
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "4.1.12",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
