@@ -162,3 +162,11 @@ textarea {
 
 footer { color: var(--muted); margin-top: 30px; font-size: 0.94rem; }
 footer a { color: var(--lamp); }
+
+/* Personalidade onda 3 (16/12/2026): apagão e retorno — direção própria, fora do esqueleto repetido. */
+body{background-image:radial-gradient(#a1620722 1.2px,transparent 1.3px);background-size:20px 20px}
+h1,h2{font-family:inherit;letter-spacing:-.02em}
+section,article,.card,.cartao{border-radius:12px}
+button,.botao{border-radius:12px}
+header{border-bottom:4px solid #a16207}
+table{display:block;max-width:100%;overflow-x:auto}
