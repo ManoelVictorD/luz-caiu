@@ -5,6 +5,8 @@ export default defineConfig({
     environment: "node",
     globals: true,
     include: ["src/**/*.test.ts"],
+    // Coverage instrumenta e o fuzz de 10 mil entradas passa de 5s.
+    testTimeout: 30_000,
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "json-summary"],
