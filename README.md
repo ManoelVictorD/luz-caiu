@@ -87,9 +87,12 @@ dependências de runtime, zero requisições externas), `docs/`
 
 ## Segurança e privacidade
 
-Nenhum dado sai da rede local: MQTT/webhook só para endereços locais,
-webhook externo é recusado pelo firmware, comandos são validados de forma
-estrita, credenciais vivem em `secrets.h` fora do repositório. O site é
+Nenhum dado sai da rede local: webhook só para endereço local (externo
+é recusado pelo firmware) e MQTT no padrão seguro — TLS 8883 com CA +
+credencial por dispositivo, fail-closed sem CA/credencial (texto
+claro 1883 só na bancada local explícita, sem credencial/comando).
+Comandos são validados de forma estrita e credenciais vivem em
+`secrets.h` fora do repositório. O site é
 estático, sem coleta. Modelo de ameaças em [THREAT-MODEL.md](THREAT-MODEL.md);
 reporte de vulnerabilidade em [SECURITY.md](SECURITY.md).
 

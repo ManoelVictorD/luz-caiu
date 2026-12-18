@@ -25,6 +25,7 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
+#include <WiFiClientSecure.h>
 #include <time.h>
 
 #include <cstdio>
@@ -33,6 +34,7 @@
 #include "alert.h"
 #include "clock.h"
 #include "history.h"
+#include "mqtt_guard.h"
 #include "outage.h"
 
 #if __has_include("secrets.h")
@@ -41,11 +43,27 @@
 #define WIFI_SSID ""
 #define WIFI_PASSWORD ""
 #define MQTT_BROKER "192.168.0.100"
-#define MQTT_PORT 1883
+#define MQTT_PORT 8883
 #define MQTT_USER ""
 #define MQTT_PASSWORD ""
+#define MQTT_USE_TLS 1
+#define MQTT_CA_CERT ""
+#define MQTT_BENCH_PLAINTEXT_LOCAL 0
 #define ALERT_WEBHOOK_URL ""
 #define DEVICE_NAME "casa"
+#endif
+
+// secrets.h antigo (sem os campos de TLS): o padrão é SEGURO (TLS
+// ligado na 8883); sem CA/credencial o MQTT é recusado e o registro
+// local continua. Configuração antiga em claro também é recusada.
+#ifndef MQTT_USE_TLS
+#define MQTT_USE_TLS 1
+#endif
+#ifndef MQTT_CA_CERT
+#define MQTT_CA_CERT ""
+#endif
+#ifndef MQTT_BENCH_PLAINTEXT_LOCAL
+#define MQTT_BENCH_PLAINTEXT_LOCAL 0
 #endif
 
 using namespace luzcaiu;
@@ -61,7 +79,9 @@ static constexpr unsigned long kSampleIntervalMs = 500UL;
 static constexpr unsigned long kTelemetryIntervalMs = 60000UL;
 
 static WiFiClient wifi_client;
+static WiFiClientSecure wifi_client_secure;
 static PubSubClient mqtt_client(wifi_client);
+static bool mqtt_tls_configured = false;
 static Preferences prefs;
 static OutageDetector detector;
 static AlertPlanner planner;
@@ -220,22 +240,38 @@ static void ConnectWifiAndNtp() {
 
 static void ConnectMqtt() {
   if (MQTT_BROKER[0] == '\0' || mqtt_client.connected()) return;
-  // Credencial por dispositivo obrigatória (auditoria 15/12/2026): sem
-  // usuário/senha MQTT não conecta — broker aberto na LAN aceitaria
-  // comando de qualquer aparelho. TLS 8883 quando o broker suportar
-  // (ver THREAT-MODEL); texto claro só na LAN com credencial.
-  if (MQTT_USER[0] == '\0' || MQTT_PASSWORD[0] == '\0') {
-    Serial.println("MQTT nao conectado: defina MQTT_USER/MQTT_PASSWORD em secrets.h");
+  // Padrão seguro (ESP-09): TLS 8883 com CA + credencial por
+  // dispositivo, fail-closed sem CA/credencial — usuário/senha nunca
+  // viajam em claro na LAN. Bancada em claro explícita: broker local,
+  // sem credencial e sem subscribe de comando.
+  const MqttTransport transport = MqttTransportDecision(
+      MQTT_USE_TLS != 0, MQTT_BENCH_PLAINTEXT_LOCAL != 0,
+      MQTT_CA_CERT[0] != '\0', MQTT_USER[0] != '\0',
+      MQTT_PASSWORD[0] != '\0', IsLocalHost(MQTT_BROKER), MQTT_PORT);
+  if (transport == MqttTransport::kRefused) {
+    Serial.println("MQTT nao conectado: padrao seguro e TLS 8883 com MQTT_CA_CERT e MQTT_USER/MQTT_PASSWORD em secrets.h");
     return;
   }
   if (WiFi.status() != WL_CONNECTED) return;
+  if (transport == MqttTransport::kTls && !mqtt_tls_configured) {
+    wifi_client_secure.setCACert(MQTT_CA_CERT);
+    wifi_client_secure.setHandshakeTimeout(5);
+    mqtt_client.setClient(wifi_client_secure);
+    mqtt_tls_configured = true;
+  }
   mqtt_client.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt_client.setCallback(OnMqttMessage);
   char client_id[32];
   std::snprintf(client_id, sizeof(client_id), "luz-caiu-%06X",
                 static_cast<unsigned int>(ESP.getEfuseMac() & 0xFFFFFF));
-  if (mqtt_client.connect(client_id, MQTT_USER, MQTT_PASSWORD)) {
+  const bool connected =
+      transport == MqttTransport::kTls
+          ? mqtt_client.connect(client_id, MQTT_USER, MQTT_PASSWORD)
+          : mqtt_client.connect(client_id);  // bancada: sem credencial
+  if (connected && MqttCommandAllowed(transport)) {
     mqtt_client.subscribe(kTopicCommand);
+  } else if (connected) {
+    Serial.println("BANCADA MQTT em texto claro: sem comando (modo inseguro, so teste local)");
   }
 }
 

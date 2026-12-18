@@ -53,5 +53,5 @@ armazenado pelo projeto.
 
 ## Correção 15/12/2026 (auditoria quíntupla)
 
-- MQTT: credencial por dispositivo obrigatória para conectar (sem usuário/senha o firmware não conecta e avisa no Serial); comando validado por tópico exato + payload JSON exato, espelhando `parseCommand` do simulador. TLS 8883 é o caminho quando o broker suportar; texto claro 1883 só na LAN com credencial — risco residual registrado.
+- MQTT no padrão seguro (ESP-09, 18/12/2026): TLS 8883 com CA fixada + credencial por dispositivo, fail-closed sem CA/credencial (não conecta e avisa no Serial; nunca `setInsecure`, nunca anônimo); texto claro 1883 só na bancada local explícita, sem credencial e sem subscribe de comando. Comando validado por tópico exato + payload JSON exato, espelhando `parseCommand` do simulador.
 - A49: criada `.github/workflows/canary-trava.yml` (com entrada em `workflows:` do actions.lock; checkout já constava em `dependencies:`). Ela FALHA até o canário ser plantado com o cartão do Manoel — comportamento correto, nenhum token inventado.
