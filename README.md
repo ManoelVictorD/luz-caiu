@@ -110,3 +110,9 @@ reporte de vulnerabilidade em [SECURITY.md](SECURITY.md).
 ## Licença
 
 MIT — ver [LICENSE](LICENSE). Feito por Manoel Victor Duarte.
+
+## Como usar
+
+Abra o `index.html` da demonstração (link no topo) ou sirva a pasta com qualquer servidor estático local.
+
+Testes: rode a suíte do repositório antes de qualquer mudança (comando no `package.json`/CI). Contribuição: veja `CONTRIBUTING.md`.
