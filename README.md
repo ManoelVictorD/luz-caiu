@@ -16,6 +16,10 @@ sem hardware: **https://manoelvictord.github.io/luz-caiu/**
 > (127/220 V).** A detecção é por sensor isolado — leia
 > [docs/fiacao.md](docs/fiacao.md) antes de montar qualquer coisa.
 
+## Captura de tela
+
+![Captura de tela da interface do projeto](tests/visual-regression/baseline-desktop.png)
+
 ## O que ele faz
 
 - **Detecção com debounce honesto** — queda confirmada após 5 s sem
