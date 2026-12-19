@@ -28,6 +28,8 @@
 #include <WiFiClientSecure.h>
 #include <time.h>
 
+#include <esp_task_wdt.h>
+
 #include <cstdio>
 #include <cstring>
 
@@ -73,6 +75,7 @@ static constexpr uint8_t kPinLed = 2;
 static constexpr uint8_t kPinBuzzer = 25;
 static constexpr uint8_t kPinButton = 0;
 static constexpr const char* kTopicTelemetry = "luz-caiu/telemetria";
+static constexpr const char* kTopicStatus = "luz-caiu/status";
 static constexpr const char* kTopicAlert = "luz-caiu/alerta";
 static constexpr const char* kTopicCommand = "luz-caiu/comando";
 static constexpr unsigned long kSampleIntervalMs = 500UL;
@@ -264,10 +267,15 @@ static void ConnectMqtt() {
   char client_id[32];
   std::snprintf(client_id, sizeof(client_id), "luz-caiu-%06X",
                 static_cast<unsigned int>(ESP.getEfuseMac() & 0xFFFFFF));
+  // LWT retido (ESP-09): queda do dispositivo aparece como offline no
+  // broker; ao conectar, publica online retido no mesmo topico.
   const bool connected =
       transport == MqttTransport::kTls
-          ? mqtt_client.connect(client_id, MQTT_USER, MQTT_PASSWORD)
-          : mqtt_client.connect(client_id);  // bancada: sem credencial
+          ? mqtt_client.connect(client_id, MQTT_USER, MQTT_PASSWORD,
+                                kTopicStatus, 1, true, "offline")
+          : mqtt_client.connect(client_id, nullptr, nullptr,
+                                kTopicStatus, 1, true, "offline");
+  if (connected) mqtt_client.publish(kTopicStatus, "online", true);
   if (connected && MqttCommandAllowed(transport)) {
     mqtt_client.subscribe(kTopicCommand);
   } else if (connected) {
@@ -286,9 +294,14 @@ void setup() {
   Beep(660, 120);
   ConnectWifiAndNtp();
   ConnectMqtt();
+  // Watchdog de tarefa (ESP-09): 30 s sem alimentar o loop reinicia o
+  // dispositivo em vez de travar em silencio.
+  esp_task_wdt_init(30, true);
+  esp_task_wdt_add(nullptr);
 }
 
 void loop() {
+  esp_task_wdt_reset();  // watchdog (ESP-09): loop travado reinicia
   const unsigned long now = millis();
   const bool button_down = digitalRead(kPinButton) == LOW;
   if (button_down && !button_was_down) {
