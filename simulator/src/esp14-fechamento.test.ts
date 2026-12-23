@@ -38,9 +38,12 @@ describe("ESP-14 estresse, soak e spike do detector", () => {
       mono += 50;
       detector.feed({ monoMs: mono, wallMs: WALL0 + mono, mains: i % 2 === 0 });
     }
-    mono += 60_000;
+    mono += 100;
+    detector.feed({ monoMs: mono, wallMs: WALL0 + mono, mains: true });
+    mono += 20_000;
     detector.feed({ monoMs: mono, wallMs: WALL0 + mono, mains: true });
     expect(detector.outageCount).toBe(0);
+    expect(detector.currentState).toBe("com-energia");
   });
 });
 
