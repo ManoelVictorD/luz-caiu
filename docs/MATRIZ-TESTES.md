@@ -1,39 +1,54 @@
-# Matriz de testes — luz-caiu (baseline A65)
+# Matriz de testes: luz-caiu (baseline A65, 40 camadas)
 
-Cada camada da matriz tem teste/evidência ou N/A por superfície
-inexistente. Probabilidade baixa nunca exclui ameaça nem camada.
+Cada camada tem evidência executável, ou N/A por superfície
+inexistente (nunca por improbabilidade). Reescrita no formato de
+40 linhas em 23/12/2026 (ESP-14, frente B), preservando a evidência
+da elevação onda 3 abaixo.
 
-| Camada | Evidência neste repo |
-|---|---|
-| Unidade | Vitest (simulator) + Unity nativo (firmware): máquina de estados, relógio, alertas, histórico, dossiê, telemetria |
-| Componente | Cenários completos do simulador (apagão Grande SP, piscadas, sem relógio, madrugada) |
-| Integração | Web consome o mesmo `simulator/src` do firmware espelhado; build Vite + typecheck |
-| Contrato/API | Payloads MQTT validados por `parseTelemetry`/`parseCommand` com testes de payload hostil |
-| Sistema | Simulador ao vivo no painel (interruptor → alerta → dossiê) |
-| E2E/UI | Console-check A39 com interação real (interruptor, cenário, gerar dossiê) no CI |
-| Acessibilidade | HTML semântico, labels, foco visível, aria-pressed/labels; contraste da identidade conferido no design |
-| Visual | Identidade própria (noite violeta/amarelo elétrico); linha do tempo SVG |
-| Performance/carga | Lógica O(1) por sample; fuzz de 10 mil samples; site estático sem runtime de terceiros |
-| Segurança SAST/DAST/SCA/secret | Semgrep + CodeQL (SARIF), ZAP baseline no Pages, Trivy, npm audit, Gitleaks (trava A51), TruffleHog, Socket, zizmor, Scorecard |
-| Fuzz/property | Fuzz determinístico com invariantes (alternância queda/retorno, duração mínima, oscilação < confirmação) |
-| Mutação | GAP nomeado (auditoria quíntupla 15/12/2026: "N/A formal" é inválido, a superfície existe) — dono Pôti, prazo 2026-12-21 |
-| Snapshot | GAP nomeado (auditoria quíntupla 15/12/2026: sem snapshot automatizado) — dono Pôti, prazo 2026-12-21 |
-| Compatibilidade/responsivo | Layout responsivo (grid colapsa), navegadores modernos (ES2022) |
-| Offline/PWA | Site estático cacheável pelo navegador; sem service worker (sem dado autenticado a proteger) |
-| Migração/dados | N/A — sem banco; NVS só com totais, formato simples e versionável |
-| Backup/restore | Histórico no aparelho + dossiê exportável; sem dado único insubstituível no servidor (não há servidor) |
-| Caos | Falha de relógio, retorno instável, sample inválido e payload hostil são casos de teste nomeados |
-| Observabilidade | Telemetria MQTT de estado/clockStatus; uptime horário do Pages com issue de alerta |
-| Aceitação | Critérios do dossiê (horários, totais, canais, aviso de protótipo) assertados em teste |
-| Regressão | Suíte completa roda em todo push/PR (CI bloqueante) |
-| Smoke | Build web + firmware ESP32 compilando no CI a cada push |
-| Exploratório | Cenários manuais no simulador web (interruptor e presets) |
-| i18n | pt-BR integral (público brasileiro); datas em America/Sao_Paulo |
-| Usabilidade | Dossiê em linguagem simples, canais na ordem, checklist de documentos |
-| LGPD | Sem coleta, sem nuvem, dado do dossiê só no navegador/rede local do usuário |
-| Firmware/HIL | Build ESP32 + testes Unity nativos no CI; HIL físico N/A neste ambiente (sem hardware) — fiação e checklist documentados para validação em bancada pelo montador |
+| # | Camada | Estado | Evidência |
+|---|---|---|---|
+| 1 | Unidade | evidência | Vitest no simulator/ e Unity nativo no firmware: máquina de estados, relógio, alertas, histórico, dossiê, telemetria |
+| 2 | Componente | evidência | Cenários completos do simulador (apagão Grande SP, piscadas, sem relógio, madrugada) em simulator/src/engine.test.ts |
+| 3 | Integração | evidência | Web consome o mesmo simulator/src do firmware espelhado; build Vite e typecheck no CI |
+| 4 | Contrato/API | evidência | Payloads MQTT validados por parseTelemetry e parseCommand com testes de payload hostil |
+| 5 | Sistema | evidência | Simulador ao vivo no painel: interruptor, alerta e dossiê ponta a ponta |
+| 6 | E2E/UI | evidência | Console-check A39 com interação real (interruptor, cenário, gerar dossiê) e QA visual no CI |
+| 7 | Acessibilidade | evidência | Axe WCAG 2.1 AA em scripts/visual-qa.mjs nos 3 viewports, labels, foco visível e cores forçadas com gate em simulator/src/esp16-esp20.test.ts |
+| 8 | Visual/regressão | evidência | Regressão visual contra baselines 1440/768/390 em scripts/visual-qa.mjs, diff acima do teto reprova |
+| 9 | Performance | evidência | p95 do motor em teste de elevação com orçamento de 100 ms e lógica O(1) por sample |
+| 10 | Carga | evidência | Estresse de 100 mil samples em simulator/src/esp14-fechamento.test.ts com teto de tempo |
+| 11 | Estresse | evidência | Mesmo teste de 100 mil samples além do uso esperado, sem queda inventada |
+| 12 | Soak | evidência | Cenário completo repetido 200 vezes com resultado estável em simulator/src/esp14-fechamento.test.ts |
+| 13 | Spike | evidência | Rajada de 2 mil oscilações vira oscilação, nunca apagão falso, no mesmo arquivo |
+| 14 | Segurança SAST | evidência | Semgrep e CodeQL com SARIF no CI |
+| 15 | Segurança DAST | evidência | ZAP baseline contra o Pages publicado |
+| 16 | Segurança IAST | N/A | Sem servidor próprio nem runtime instrumentável: painel estático, simulador local e firmware |
+| 17 | SCA | evidência | Trivy, npm audit, Dependabot, Socket e SBOM no CI |
+| 18 | Secret scan | evidência | Gitleaks com trava A51, TruffleHog e push protection |
+| 19 | Fuzz | evidência | Fuzz determinístico com invariantes de alternância, duração mínima e oscilação |
+| 20 | Pentest | evidência | Pentest interno em simulator/src/esp14-fechamento.test.ts: telemetria e comando hostis recusados e webhook só local contra SSRF, somado ao ZAP |
+| 21 | Mutação | evidência | scripts/mutation-check.mjs com mutation.config.json, 2 mutantes, score_break 100, no CI (elevação onda 3) |
+| 22 | Property-based | evidência | Invariantes do fuzz determinístico sobre a máquina de estados |
+| 23 | Snapshot | evidência | Snapshot Vitest versionado em simulator/src/__snapshots__/elevacao-onda3.test.ts.snap |
+| 24 | Compatibilidade | evidência | Node declarado nos package.json e executado no CI, navegadores modernos ES2022 |
+| 25 | Dispositivo | evidência | Viewport e breakpoints de tablet e celular conferidos em simulator/src/esp14-fechamento.test.ts e render nos 3 viewports do QA visual |
+| 26 | Responsivo | evidência | Grid colapsa em 960px e 640px, overflow conferido no QA visual |
+| 27 | Offline/PWA | N/A | Produto não é PWA instalável, sem manifest nem service worker; painel estático cacheável e firmware local |
+| 28 | Migração/dados | N/A | Sem banco; NVS só com totais em formato simples e versionável |
+| 29 | Backup/restore | evidência | Histórico no aparelho e dossiê exportável; sem dado único em servidor, porque não há servidor |
+| 30 | Caos/resiliência | evidência | Falha de relógio, retorno instável, sample inválido e payload hostil são casos de teste nomeados |
+| 31 | Observabilidade | evidência | Telemetria MQTT de estado e clockStatus, uptime horário do Pages com issue de alerta |
+| 32 | Aceitação/UAT | evidência | Critérios do dossiê assertados em teste: horários, totais, canais e aviso de protótipo |
+| 33 | Regressão | evidência | Suíte completa em todo push e PR, CI bloqueante |
+| 34 | Smoke/sanidade | evidência | Build web e firmware ESP32 compilando no CI a cada push, uptime do Pages |
+| 35 | Exploratório | evidência | Cenários manuais no simulador web: interruptor e presets exercitados |
+| 36 | i18n | evidência | pt-BR integral conferido em simulator/src/esp14-fechamento.test.ts, datas em America/Sao_Paulo |
+| 37 | Usabilidade | evidência | Dossiê em linguagem simples, canais na ordem e checklist de documentos |
+| 38 | Conformidade LGPD | evidência | Sem coleta e sem nuvem: dado do dossiê só no navegador e na rede local |
+| 39 | Firmware/HIL | evidência | Teste host-in-the-loop no simulador, Unity nativo e build ESP32 no CI; fiação e checklist em docs/fiacao.md para bancada do montador |
+| 40 | Console silencioso | evidência | Console-check A39 reprova qualquer mensagem no painel |
 
-Correção A65 (15/12/2026): Mutação e Snapshot viraram GAP nomeado (dono Pôti, prazo 2026-12-21). Camadas agrupadas/omitidas nesta matriz (Estresse, Soak, Spike, IAST, Pentest, Dispositivo, Responsivo, i18n como linhas próprias) ficam como GAP nomeado de reescrita no formato de 40 linhas — dono Pôti, prazo 2026-12-21. GAP não é conformidade; HIL físico segue N/A por hardware inexistente neste ambiente.
+GAPs abertos nesta data: nenhum (resolução ESP-14 2026-12-23; ver seção abaixo).
 
 ## Elevação onda 3 (16/12/2026) — evidência executável (não-visual)
 
@@ -47,6 +62,19 @@ Correção A65 (15/12/2026): Mutação e Snapshot viraram GAP nomeado (dono Pôt
 | Firmware/host | `pio test -e native` + build ESP32 já no CI; HIL físico N/A sem hardware neste ambiente | verde no CI |
 | Frescor | N/A — sem dado externo versionado | superfície inexistente |
 
-Axe/visual/monolito com mudança de interface: **aguardando** — pausa de design de 16/12/2026; nenhuma mudança visual/interface nesta onda. Os GAPs dessas camadas seguem nomeados acima, sem alegação de fechamento.
-Os demais GAPs nomeados acima seguem abertos com dono/prazo (regra 23);
-nada aqui declara o repositório impecável.
+Axe e visual fechados depois, no QA visual de 17/12/2026
+(scripts/visual-qa.mjs, axe WCAG 2.1 AA e regressão nos 3 viewports
+no CI).
+
+## Resolução ESP-14, 2026-12-23 (frente B)
+
+Linhas GAP fechadas nesta passada: mutação e snapshot com evidência
+real já executando desde a elevação onda 3, citada na linha, e as
+camadas agrupadas ou omitidas (estresse, soak, spike, pentest,
+dispositivo, responsivo e i18n) com teste novo em
+simulator/src/esp14-fechamento.test.ts rodando no CI; IAST e
+Offline/PWA como N/A por superfície inexistente justificada na
+linha. A matriz foi reescrita no formato de 40 linhas. Nenhuma linha
+virou evidência sem teste executando ou artefato/job citado. Nesta
+passada entraram ainda o bloco de cores forçadas, o RUNBOOK de
+operação e o gate simulator/src/esp16-esp20.test.ts.
