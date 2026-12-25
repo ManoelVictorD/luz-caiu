@@ -50,7 +50,7 @@ app.innerHTML = `
   Quem não tem prova do tempo sem energia não consegue compensação nem ressarcimento do aparelho queimado.
   O luz-caiu registra queda e retorno com horário, alerta no celular e monta o dossiê pronto
   para a distribuidora, a ANEEL e o Procon.</p>
-  <p class="warn">Protótipo caseiro — não é medidor certificado. Segurança elétrica:
+  <p class="warn">Protótipo caseiro, não é medidor certificado. Segurança elétrica:
   nunca ligue o ESP32 direto na rede; a detecção é por sensor isolado (ver README).</p>
 </header>
 
@@ -82,7 +82,7 @@ app.innerHTML = `
     <div class="status-box">
       <p class="status-label">Estado agora</p>
       <p id="state" class="state on">Com energia</p>
-      <p id="elapsed" class="elapsed">—</p>
+      <p id="elapsed" class="elapsed">-</p>
       <div class="stats">
         <div><strong id="stat-outages">0</strong><span>quedas</span></div>
         <div><strong id="stat-flickers">0</strong><span>oscilações</span></div>
@@ -136,8 +136,8 @@ app.innerHTML = `
     <li><strong>Debounce honesto:</strong> queda confirmada após 5 s, retorno após 10 s estáveis;
     piscada vira oscilação registrada, não apagão inventado.</li>
     <li><strong>Relógio com consciência:</strong> NTP quando há Wi-Fi; sem sincronia, o dossiê
-    declara o horário incerto — a duração, medida no relógio monotônico, continua exata.</li>
-    <li><strong>Alertas sem spam:</strong> caiu, 30 min, 2 h, 6 h e voltou — uma vez cada,
+    declara o horário incerto, a duração, medida no relógio monotônico, continua exata.</li>
+    <li><strong>Alertas sem spam:</strong> caiu, 30 min, 2 h, 6 h e voltou, uma vez cada,
     por MQTT/webhook só na rede local.</li>
   </ol>
 </section>
@@ -145,8 +145,7 @@ app.innerHTML = `
 <footer>
   <p>Projeto aberto (MIT) de Manoel Victor Duarte ·
   <a href="https://github.com/ManoelVictorD/luz-caiu">github.com/ManoelVictorD/luz-caiu</a> ·
-  Firmware ESP32 + simulador testado. Auxílio de registro do consumidor —
-  não substitui a medição oficial da distribuidora.</p>
+  Firmware ESP32 + simulador testado. Auxílio de registro do consumidor, não substitui a medição oficial da distribuidora.</p>
 </footer>`;
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -241,7 +240,7 @@ function render(): void {
   const badge = $("clock-badge");
   badge.textContent = clockSynced
     ? "relógio sincronizado (NTP)"
-    : "sem relógio — horário incerto, duração exata";
+    : "sem relógio, horário incerto, duração exata";
   badge.className = `badge ${clockSynced ? "ok" : "bad"}`;
   renderTimeline();
 }
