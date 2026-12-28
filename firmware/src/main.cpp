@@ -26,6 +26,8 @@
 #include <Preferences.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
+
+#include "esp09_interfaces.h"
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <time.h>
@@ -231,6 +233,10 @@ static void OnMqttMessage(char* topic, uint8_t* payload, unsigned int length) {
 
 static void ConnectWifiAndNtp() {
   if (WIFI_SSID[0] == '\0' || WiFi.status() == WL_CONNECTED) return;
+  // ESP-09 (2026-12-28): estação explícita, ponto de acesso
+  // desligado. Sem esta linha o modo dependia do padrão da pilha.
+  WiFi.mode(WIFI_STA);
+  WiFi.softAPdisconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   const unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - start < 15000) delay(500);
