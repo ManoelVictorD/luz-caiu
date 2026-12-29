@@ -132,3 +132,32 @@ Base relida no remoto antes da edição: `76c4d3953013` (`76c4d3953013f5eafe8c63
 ## ESP-08 a ESP-14, passada de 2026-12-28, frente B
 
 Vereditos amarrados ao HEAD base `ea0f1179938c12f56de523e85078938a0740601a` relido no remoto antes da edição. ESP-08 N/A nomeado: não há desktop Electron, o produto é firmware, simulador e página. ESP-09 PASSA: interfaces de rede e depuração não usadas desligadas e nomeadas no firmware, com estação Wi-Fi explícita e teste nativo da política. ESP-10 N/A nomeado com decisão registrada em docs/SLO.md: laço embarcado sem processo servidor, com watchdog como proteção equivalente declarada. ESP-11 N/A nomeado após busca no código: nenhum redirecionamento por parâmetro na página, no simulador ou no firmware. ESP-12 PASSA: docs/BUILD-CONFIG.md com a construção do firmware e do simulador. ESP-13 PASSA: encarregado do artigo 41 indicado no PRIVACY.md a partir do histórico de queda da casa. ESP-14 PASSA: teste de lista de verificação sobre o detector de queda e retorno no simulador.
+
+## ESP-15 a ESP-21 (2026-12-29)
+
+| Prática | Veredito | Registro |
+|---|---|---|
+| ESP-15 imagem responsiva | N/A | Página e simulador sem imagem de conteúdo |
+| ESP-16 título por vista | PASSA | Título descritivo da página conferido |
+| ESP-17 exceção não ignorada | PASSA | Varredura sem captura vazia restante |
+| ESP-18 ambiente documentado | PASSA | .env.example novo com segredos só nomeados |
+| ESP-19 revisão de dependência | PASSA | Conferida no CI, severidade alta bloqueia |
+| ESP-20 alerta acionável | PASSA | Critério próprio no docs/SLO.md |
+| ESP-21 esquema de dados de modelo | N/A | Sensor e registro, sem modelo |
+
+A página do dossiê e o simulador são texto, formulário e desenho de
+interface, sem imagem de conteúdo: nada de elemento de imagem ou
+fundo raster para receber srcset (ESP-15). O título da página já
+nomeia a prova do tempo sem energia, descritivo na vista única
+(ESP-16). A varredura de captura vazia nos scripts e na web terminou
+limpa, com as justificativas de cache e de próximo navegador escritas
+no lugar (ESP-17). Nasceu o .env.example nomeando a chave de
+assinatura de atualização e a chave do dispositivo sem nenhum valor,
+mais as variáveis da QA, e o .gitignore ganhou a cobertura das
+variantes do .env com a exceção do exemplo (ESP-18). A revisão de
+dependência do CI foi conferida com bloqueio em severidade alta e
+ação fixada por SHA completo (ESP-19). O critério de chamado do SLO
+trata do horário errado no dossiê e da apresentação como medidor
+certificado (ESP-20). Não há modelo: o aparelho sente, grava horário
+e monta prova por regra, sem treino e sem inferência para validar
+esquema (ESP-21).
