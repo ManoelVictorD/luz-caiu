@@ -142,3 +142,32 @@ Hipótese declarada antes da coleta: o kit pronto sem soldar e o dossiê pronto 
 Amostra alvo: estimativa de planejamento: 40 pessoas válidas do perfil acima, antes de ler qualquer utilidade. É estimativa de planejamento declarada como estimativa, não contagem de gente já ouvida.
 Leitura, só depois da coleta: utilidades parciais por nível de cada atributo e importância relativa de cada atributo calculadas das escolhas, com a incerteza declarada ao lado. Simulação de perfil novo só dentro dos níveis testados, nunca extrapolando nível que ninguém escolheu. A decisão final cruza utilidade e importância com custo de construir e manter cada nível e com teste real de compra, porque escolha declarada em tarefa não é compra.
 Registro: análise NÃO executada até 30/12/2026, sem coleta, sem respondente e sem utilidade calculada. Nenhum número de demanda, preferência ou preço é afirmado aqui. Quando a coleta rodar, amostra real, tarefas aplicadas, utilidades parciais, importância relativa, simulações dentro dos níveis testados e a decisão tomada entram nesta seção, e a hipótese acima é conferida contra o resultado.
+
+## Priorização MoSCoW por prazo fixo, 31/12/2026
+
+Prazo fechado nomeado: o kit de prova do tempo sem energia pronto para o morador montar e testar em casa, com simulador no navegador conferido, fechado em seis semanas contadas da abertura do ciclo de entrega. A data desse marco não se move quando o trabalho aperta; quem cede é o escopo, rebaixando ou cortando requisito pelas categorias abaixo. Nenhuma data de cliente, demanda, usuário, métrica ou preço é afirmada aqui como fato: o marco é a entrega do próprio produto, e a classificação vale para esse prazo.
+
+Repartição do esforço do prazo: Must Have com 58 por cento, abaixo do teto de sessenta por cento; Should Have com 22 por cento; Could Have com 20 por cento, em torno de vinte por cento como contingência que absorve atraso sem tocar no núcleo. Must Have só entra quando, sem o item, a entrega perde o sentido ou fica ilegal, insegura ou inviável.
+
+### Must Have, sem o qual a entrega não sai neste prazo
+
+- detecção de queda e retorno com espera honesta, piscada curta registrada como oscilação e nunca como apagão inventado: sem essa distinção o registro mente sobre o tempo sem luz e o dossiê perde credibilidade diante da distribuidora.
+- duração medida no relógio monotônico e horário declarado incerto quando não há sincronia de rede: ajuste de hora no meio do apagão não pode fazer a duração andar para trás, senão a prova nasce inválida.
+- aviso de segurança elétrica no material de montagem, proibindo ligar o ESP32 direto na rede e exigindo sensor isolado: sem esse aviso a montagem caseira fica perigosa para quem segue o guia, e entrega insegura não sai.
+
+### Should Have, importante e cortável se o prazo apertar
+
+- alertas no celular na queda, em marcos de espera e no retorno, uma vez cada e sem repetição: o morador acompanha de longe, mas o registro guardado já sustenta o pedido de compensação.
+- dossiê completo com tabela de quedas, totais e checklist do que pedir: encurta o caminho até distribuidora, ANEEL e Procon, embora a lista de horários sozinha já prove o fato.
+
+### Could Have, contingência em torno de vinte por cento do esforço
+
+- registro de oscilações curtas agrupado por dia como retrato da qualidade da rede: enriquece a conversa com a distribuidora e só entra com a folga de contingência do prazo.
+- exportação do histórico em arquivo aberto para guardar fora do aparelho: facilita arquivo pessoal de longo prazo, sem ser condição para provar a queda atual.
+
+### Won't Have this time, exclusão registrada para este prazo
+
+- promessa de compensação paga ou protocolo automático em nome do morador: exclusão registrada para este prazo: quem decide pagar é a distribuidora, e o produto prova o tempo sem energia, não decide o ressarcimento.
+- medição apresentada como medidor certificado da distribuidora: exclusão registrada para este prazo: o protótipo caseiro é registro organizado do consumidor, e se apresentar como medição oficial seria ilegal e falso.
+
+Atraso de peça ou de teste de bancada corta primeiro os itens de contingência e depois os desejáveis, nesta ordem, e a data do marco não se move. Reclassificação de qualquer requisito exige registro datado aqui, com motivo, e item excluído só retorna em ciclo novo com decisão escrita.
