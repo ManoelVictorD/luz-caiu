@@ -171,3 +171,43 @@ Repartição do esforço do prazo: Must Have com 58 por cento, abaixo do teto de
 - medição apresentada como medidor certificado da distribuidora: exclusão registrada para este prazo: o protótipo caseiro é registro organizado do consumidor, e se apresentar como medição oficial seria ilegal e falso.
 
 Atraso de peça ou de teste de bancada corta primeiro os itens de contingência e depois os desejáveis, nesta ordem, e a data do marco não se move. Reclassificação de qualquer requisito exige registro datado aqui, com motivo, e item excluído só retorna em ciclo novo com decisão escrita.
+
+## Pontuação RICE e OKR, 01/01/2027
+
+### Pontuação RICE das iniciativas candidatas (A198)
+
+A prova do tempo sem luz só vale se o morador conseguir montar, registrar e apresentar o histórico sem risco elétrico e sem depender de boa vontade da distribuidora. As candidatas foram ordenadas pensando nessa cadeia inteira, do sensor isolado ao dossiê entregue.
+
+Período nomeado: trimestre. Alcance em domicílios acompanhados estimados no cenário de planejamento: número declarado como estimativa de planejamento para comparar candidatas, nunca métrica de usuário, demanda ou receita afirmada como fato, porque não há medição de uso registrada neste documento. Impacto por pessoa na escala fixa de 3 maciço, 2 alto, 1 médio, 0,5 baixo e 0,25 mínimo. Confiança em 100, 80 ou 50 por cento conforme a evidência da estimativa. Esforço total de produto, design e engenharia em pessoas-mês, com mínimo de meio mês. Fórmula refeita em cada linha: pontuação igual a alcance vezes impacto vezes confiança, dividido pelo esforço.
+
+| Iniciativa candidata | Alcance estimado | Impacto | Confiança | Esforço em pessoas-mês | Pontuação RICE |
+|---|---|---|---|---|---|
+| alerta de retorno com a duração total do apagão já calculada no celular | 340 | 1 | 80 por cento | 0,5 | 544 |
+| exportação do histórico em CSV e JSON pelo MQTT para guardar fora do aparelho | 260 | 1 | 80 por cento | 0,5 | 416 |
+| relógio externo DS3231 opcional para horário certo mesmo sem Wi-Fi por meses | 140 | 2 | 80 por cento | 1 | 224 |
+| dossiê em PDF assinado com hash do registro para conferir integridade da prova | 300 | 2 | 50 por cento | 1,5 | 200 |
+| oscilações curtas agrupadas por dia como retrato da qualidade da rede | 220 | 0,5 | 80 por cento | 0,5 | 176 |
+
+Motivo de cada estimativa, na mesma ordem da tabela:
+
+- alerta de retorno com a duração total do apagão já calculada no celular: fecha o episódio para o morador sem ele abrir o aparelho nem somar horário.
+- exportação do histórico em CSV e JSON pelo MQTT para guardar fora do aparelho: histórico preso no ESP32 morre com o aparelho e enfraquece a prova longa.
+- relógio externo DS3231 opcional para horário certo mesmo sem Wi-Fi por meses: sem sincronia o horário declarado incerto perde força diante da distribuidora.
+- dossiê em PDF assinado com hash do registro para conferir integridade da prova: assinatura ajuda a contestar adulteração, mas o dossiê atual já organiza o pedido.
+- oscilações curtas agrupadas por dia como retrato da qualidade da rede: enriquece a conversa sobre rede ruim, sem mudar a prova do apagão principal.
+
+Ordenação resultante: 1º alerta de retorno com a duração total do apagão já calculada no celular (544); 2º exportação do histórico em CSV e JSON pelo MQTT para guardar fora do aparelho (416); 3º relógio externo DS3231 opcional para horário certo mesmo sem Wi-Fi por meses (224); 4º dossiê em PDF assinado com hash do registro para conferir integridade da prova (200); 5º oscilações curtas agrupadas por dia como retrato da qualidade da rede (176). Limiar de corte deste ciclo: pontuação de 210 ou mais entra no próximo ciclo, o que seleciona 3 de 5 candidatas; abaixo do limiar, a iniciativa fica na fila e só sobe com estimativa nova registrada. A ordem não é regra rígida diante de dependência obrigatória ou item indispensável: item fora da ordem exige motivo escrito e datado nesta seção, e a tabela é reavaliada quando qualquer estimativa mudar.
+
+### OKR do ciclo (A202)
+
+Este ciclo não persegue quantidade de quedas registradas: persegue um registro que o morador possa defender sem medo, com horário honesto e montagem segura. Número bonito com horário inventado reprova o objetivo inteiro.
+
+Ciclo declarado: primeiro trimestre de 2027. Objetivo qualitativo: morador prova quanto tempo ficou sem energia com registro confiável, montagem segura e dossiê defensável.
+
+Resultados-chave mensuráveis, cada um com valor de partida verificável no estado atual do produto, meta do ciclo e evidência fácil de conferir. Nenhum cliente, demanda ou métrica de uso é inventado como fato: partida é o que o repositório mostra hoje, e meta é compromisso de produto, não promessa a terceiro.
+
+- Resultado-chave 1: registros do histórico exportados íntegros, sem perda nem troca de ordem. Partida: histórico guarda as últimas 64 quedas no aparelho. Meta: 64 de 64 registros exportados e conferidos em teste. Evidência: arquivo exportado comparado ao histórico em teste automatizado.
+- Resultado-chave 2: marcos de alerta disparados uma única vez cada em apagão longo simulado. Partida: 5 marcos existentes: caiu, 30 minutos, 2 horas, 6 horas e voltou. Meta: 5 de 5 marcos uma vez cada, sem repetição, na simulação. Evidência: registro da simulação com os marcos e os horários.
+- Resultado-chave 3: cenários de oscilação curta e apagão classificados sem falso apagão. Partida: espera honesta de 5 segundos na queda e 10 segundos no retorno, sem contagem publicada de cenários. Meta: 20 cenários classificados corretamente no simulador e na bancada. Evidência: lista de cenários versionada com veredito esperado e obtido.
+
+Conferência ao longo do ciclo registrada e datada nesta seção, sem transformar a lista em lista de tarefas: resultado-chave descreve resultado, não atividade. Ao fim do ciclo, nota de 0 a 1 por resultado a partir da evidência, com média em torno de 0,6 a 0,7 tratada como sinal de ambição saudável e nota cheia repetida tratada como meta pouco ambiciosa para o ciclo seguinte. A nota nunca avalia pessoa.
